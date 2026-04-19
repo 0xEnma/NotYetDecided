@@ -1,8 +1,24 @@
-Project.vhdx
+# Virtual disk images
+*.vhdx
+*.avhdx
+
+# Sensitive / machine-specific configs
+autounattend.xml
+apps-config.json
+winutil_apps.json
+
+# Research paper source
+*.tex
+
+# Build artefacts & runtime dirs
 logs/
 MountTemp/
 ExtraTools/
 BrowserBackup/
 New folder/
-apps-config.json
 *.log
+
+# Development / Unnecessary files
+bisect.ps1
+check.ps1
+Seminar Recording.mp4

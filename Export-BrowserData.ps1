@@ -99,7 +99,7 @@ foreach ($key in $DetectedBrowsers.Keys) {
     $b = $DetectedBrowsers[$key]
     $label = $b["Label"]
     $choice = Read-Host "  Back up $label? (y/n)"
-    if ($choice -eq "y") {
+    if ($choice -match '^(?i)y(es)?$') {
         $ToBacked[$key] = $b
     }
 }
@@ -115,18 +115,40 @@ if ($ToBacked.Count -eq 0) {
 # Pick destination folder
 # -------------------------------------------------------------------------
 Write-Host ""
-Write-Host "[*] Select the destination folder for the browser backup..." -ForegroundColor Cyan
+Write-Host "Choose where to save the browser backup:" -ForegroundColor Cyan
+Write-Host "  1. Use this toolkit folder"
+Write-Host "  2. Browse for another destination"
+Write-Host ""
+$destinationChoice = Read-Host "Enter option (1 or 2) [Default: 1]"
 
-$folderBrowser = New-Object System.Windows.Forms.FolderBrowserDialog
-$folderBrowser.Description = "Select destination for browser backup (e.g. your God Drive USB)"
-$folderBrowser.ShowNewFolderButton = $true
+if ([string]::IsNullOrWhiteSpace($destinationChoice)) {
+    $destinationChoice = "1"
+}
 
-if ($folderBrowser.ShowDialog() -ne [System.Windows.Forms.DialogResult]::OK) {
-    Write-Warning "No destination selected. Exiting."
+if ($destinationChoice -eq "1") {
+    $SelectedRoot = $PSScriptRoot
+    Write-Host "[+] Using toolkit folder: $SelectedRoot" -ForegroundColor Green
+}
+elseif ($destinationChoice -eq "2") {
+    Write-Host "[*] Select the destination folder for the browser backup..." -ForegroundColor Cyan
+
+    $folderBrowser = New-Object System.Windows.Forms.FolderBrowserDialog
+    $folderBrowser.Description = "Select destination for browser backup (e.g. your God Drive USB)"
+    $folderBrowser.ShowNewFolderButton = $true
+
+    if ($folderBrowser.ShowDialog() -ne [System.Windows.Forms.DialogResult]::OK) {
+        Write-Warning "No destination selected. Exiting."
+        exit
+    }
+
+    $SelectedRoot = $folderBrowser.SelectedPath
+}
+else {
+    Write-Warning "Invalid destination choice. Exiting."
     exit
 }
 
-$BackupRoot = Join-Path $folderBrowser.SelectedPath "BrowserBackup"
+$BackupRoot = Join-Path $SelectedRoot "BrowserBackup"
 New-Item -ItemType Directory -Path $BackupRoot -Force | Out-Null
 Write-Host "[+] Backup destination: $BackupRoot" -ForegroundColor Green
 Write-Host ""
@@ -136,7 +158,7 @@ $Summary = [System.Collections.Generic.List[string]]::new()
 # =========================================================================
 # FIREFOX
 # =========================================================================
-if ($ToBacked.Contains("Firefox")) {
+if ($ToBacked.ContainsKey("Firefox")) {
     Write-Host "[Firefox] Starting backup..." -ForegroundColor Cyan
     $FirefoxProfilesRoot = $ToBacked["Firefox"].ProfileDir
     $ffProfiles = Get-ChildItem $FirefoxProfilesRoot -Directory -ErrorAction SilentlyContinue
@@ -182,7 +204,7 @@ if ($ToBacked.Contains("Firefox")) {
 # =========================================================================
 # BRAVE
 # =========================================================================
-if ($ToBacked.Contains("Brave")) {
+if ($ToBacked.ContainsKey("Brave")) {
     Write-Host "[Brave] Starting backup..." -ForegroundColor Cyan
     $BraveProfileDir = $ToBacked["Brave"].ProfileDir
 
@@ -204,7 +226,7 @@ if ($ToBacked.Contains("Brave")) {
     Write-Host ""
 
     $openBrave = Read-Host "  Open Brave Sync settings now for you? (y/n)"
-    if ($openBrave -eq "y") {
+    if ($openBrave -match '^(?i)y(es)?$') {
         $braveExe = $ToBacked["Brave"].ExePaths | Where-Object { Test-Path $_ } | Select-Object -First 1
         if ($braveExe) {
             Start-Process -FilePath $braveExe -ArgumentList "brave://settings/braveSync/setup" -ErrorAction SilentlyContinue
@@ -230,7 +252,7 @@ if ($ToBacked.Contains("Brave")) {
         if ($wordCount -ne 25) {
             Write-Warning "  Expected 25 words, got $wordCount. Double-check your sync code."
             $retry = Read-Host "  Save anyway? (y/n)"
-            if ($retry -ne "y") {
+            if ($retry -notmatch '^(?i)y(es)?$') {
                 Write-Host "  Skipping passphrase save." -ForegroundColor Yellow
                 $Summary.Add("Brave: Bookmarks backed up only (passphrase skipped)")
                 break
@@ -250,7 +272,7 @@ if ($ToBacked.Contains("Brave")) {
 # =========================================================================
 # GOOGLE CHROME
 # =========================================================================
-if ($ToBacked.Contains("Chrome")) {
+if ($ToBacked.ContainsKey("Chrome")) {
     Write-Host "[Chrome] Starting backup..." -ForegroundColor Cyan
     $ChromeProfileDir = $ToBacked["Chrome"].ProfileDir
 
@@ -273,7 +295,7 @@ if ($ToBacked.Contains("Chrome")) {
 # =========================================================================
 # MICROSOFT EDGE
 # =========================================================================
-if ($ToBacked.Contains("Edge")) {
+if ($ToBacked.ContainsKey("Edge")) {
     Write-Host "[Edge] Starting backup..." -ForegroundColor Cyan
     $EdgeProfileDir = $ToBacked["Edge"].ProfileDir
 

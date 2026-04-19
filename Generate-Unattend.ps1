@@ -57,8 +57,8 @@ elseif ($choice -eq '2') {
 $Timezone = (Get-TimeZone).Id
 Write-Host "Using System Timezone: $Timezone" -ForegroundColor DarkGray
 
-# Fetch Username (automatically set to Administrator as per requirements)
-$Username = "Administrator"
+# Fetch Username
+$Username = "LocalAdmin"
 Write-Host "Using Local Admin Account: $Username" -ForegroundColor DarkGray
 
 # Fetch Computer Name
@@ -72,7 +72,7 @@ Write-Host "`nGenerating XML file for '$ComputerName'..." -ForegroundColor Yello
 # XML Template with Win11 OOBE bypasses and blank password handling
 $xmlContent = @"
 <?xml version="1.0" encoding="utf-8"?>
-<unattend xmlns="urn:schemas-microsoft-com:unattend">
+<unattend xmlns="urn:schemas-microsoft-com:unattend" xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State">
     <settings pass="windowsPE">
         <component name="Microsoft-Windows-International-Core-WinPE" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
             <SetupUILanguage>
@@ -136,6 +136,10 @@ $xmlContent = @"
             </ImageInstall>
             <UserData>
                 <AcceptEula>true</AcceptEula>
+                <ProductKey>
+                    <Key>VK7JG-NPHTM-C97JM-9MPGT-3V66T</Key>
+                    <WillShowUI>Never</WillShowUI>
+                </ProductKey>
                 <FullName>$Username</FullName>
                 <Organization>Local</Organization>
             </UserData>
@@ -156,10 +160,14 @@ $xmlContent = @"
             </RunSynchronous>
         </component>
     </settings>
-    <settings pass="oobeSystem">
+    <settings pass="specialize">
         <component name="Microsoft-Windows-Shell-Setup" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
             <ComputerName>$ComputerName</ComputerName>
             <TimeZone>$Timezone</TimeZone>
+        </component>
+    </settings>
+    <settings pass="oobeSystem">
+        <component name="Microsoft-Windows-Shell-Setup" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
             <OOBE>
                 <HideEULAPage>true</HideEULAPage>
                 <HideOEMRegistrationScreen>true</HideOEMRegistrationScreen>
@@ -181,22 +189,6 @@ $xmlContent = @"
                     </LocalAccount>
                 </LocalAccounts>
             </UserAccounts>
-            <AutoLogon>
-                <Password>
-                    <Value></Value>
-                    <PlainText>true</PlainText>
-                </Password>
-                <Enabled>true</Enabled>
-                <LogonCount>1</LogonCount>
-                <Username>$Username</Username>
-            </AutoLogon>
-            <!-- Call Phase 3 SetupComplete -->
-            <FirstLogonCommands>
-                <SynchronousCommand wcm:action="add">
-                    <Order>1</Order>
-                    <Path>cmd.exe /c "C:\Windows\Setup\Scripts\SetupComplete.cmd"</Path>
-                </SynchronousCommand>
-            </FirstLogonCommands>
         </component>
     </settings>
 </unattend>

@@ -1,5 +1,5 @@
-Set-StrictMode -Version Latest
-$ErrorActionPreference = "Stop"
+# Phase3-SilentInstaller.ps1 - runs at first user login via RunOnce
+# ErrorActionPreference is NOT Stop at top level so errors are logged, not silent-crashed
 
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Definition
 $LogFile = Join-Path $ScriptDir "GodDrive-Install.log"
@@ -53,8 +53,8 @@ if (-not (Test-Path $ConfigFile)) {
 }
 
 if (-not (Test-Path $CatalogFile)) {
-    Write-Log "winutil_apps.json not found. Cannot resolve app IDs." "ERROR"
-    exit 1
+    Write-Log "winutil_apps.json not found. App IDs cannot be resolved - installs will be skipped." "WARN"
+    # Don't exit - still try browser restore
 }
 
 $Config = Get-Content $ConfigFile -Raw | ConvertFrom-Json
@@ -67,6 +67,19 @@ if ($SelectedApps.Count -eq 0) {
 } else {
     Write-Log ("Package manager: {0}" -f $PackageManager)
     Write-Log ("Selected apps   : {0}" -f $SelectedApps.Count)
+
+    Write-Log "Waiting up to 3 minutes for an active internet connection..."
+    $maxWait = 180
+    $waited = 0
+    while (-not (Test-Connection 8.8.8.8 -Count 1 -Quiet -ErrorAction SilentlyContinue) -and $waited -lt $maxWait) {
+        Start-Sleep -Seconds 5
+        $waited += 5
+    }
+    if ($waited -ge $maxWait) {
+        Write-Log "No internet connectivity detected after $maxWait seconds. Installations may fail!" "WARN"
+    } else {
+        Write-Log "Internet connectivity confirmed. Proceeding."
+    }
 }
 
 if ($PackageManager -eq "chocolatey" -and -not (Get-Command choco -ErrorAction SilentlyContinue)) {
